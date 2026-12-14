@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Montavo – Code to video studio</title>
+<meta name="claude:search" content="Montavo is a code-to-video generation studio. Paste any API key, pick any model, and chat with Montavo AI to write scene code that renders to video. Includes a YouTube-style player with frame scrubbing and a filmstrip. Dark, sleek look.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark;--bg:#100f24;--panel:#181a38;--line:#2b2e5c;--tx:#ecebff;--mut:#9a9cc8;--ac:#7c5cff;--cy:#35e0d0;--red:#ff2d55}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){color-scheme:light;--bg:#f2f1ff;--panel:#fff;--line:#d9d7f5;--tx:#17163a;--mut:#5d5f8f}}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 "Space Grotesk",system-ui,sans-serif}
+header{display:flex;align-items:center;justify-content:space-between;padding:16px 24px;border-bottom:1px solid var(--line)}
+.logo{font-weight:700;font-size:22px;letter-spacing:-.5px;display:flex;align-items:center;gap:10px}
+.logo i{width:26px;height:26px;border-radius:8px;background:linear-gradient(135deg,var(--ac),var(--cy));display:grid;place-items:center}
+.logo i:after{content:"";border-left:9px solid #fff;border-top:6px solid transparent;border-bottom:6px solid transparent;margin-left:3px}
+header span{color:var(--mut);font-size:13px}
+.hero{padding:28px 24px 8px;max-width:1400px;margin:auto}
+.hero h1{margin:0;font-size:clamp(28px,4.4vw,52px);letter-spacing:-1.5px;line-height:1.05;max-width:16ch}
+.hero p{color:var(--mut);margin:10px 0 0;max-width:60ch}
+main{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(320px,1fr);gap:20px;padding:20px 24px 40px;max-width:1400px;margin:auto}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px}
+.player{position:relative;background:#000;border-radius:14px;overflow:hidden;aspect-ratio:16/9;user-select:none}
+.player.fs{border-radius:0}
+canvas#stage{width:100%;height:100%;display:block}
+.big{position:absolute;inset:0;display:grid;place-items:center;cursor:pointer;background:none;border:0}
+.big b{width:72px;height:72px;border-radius:50%;background:rgba(0,0,0,.6);display:grid;place-items:center;transition:opacity .2s,transform .2s}
+.big b:after{content:"";border-left:22px solid #fff;border-top:14px solid transparent;border-bottom:14px solid transparent;margin-left:6px}
+.playing .big b{opacity:0;transform:scale(1.3)}
+.ctrl{position:absolute;left:0;right:0;bottom:0;padding:26px 12px 8px;background:linear-gradient(transparent,rgba(0,0,0,.85));opacity:0;transition:opacity .2s;color:#fff}
+.player:hover .ctrl,.paused .ctrl{opacity:1}
+.bar{position:relative;height:16px;cursor:pointer;display:flex;align-items:center}
+.bar .tr{position:absolute;left:0;right:0;height:4px;background:rgba(255,255,255,.3);border-radius:2px;transition:height .1s}
+.bar:hover .tr{height:6px}
+.bar .fill{position:absolute;left:0;height:4px;background:var(--red);border-radius:2px;pointer-events:none}
+.bar:hover .fill{height:6px}
+.bar .dot{position:absolute;width:13px;height:13px;margin-left:-6px;background:var(--red);border-radius:50%;transform:scale(0);transition:transform .1s;pointer-events:none}
+.bar:hover .dot{transform:scale(1)}
+.tip{position:absolute;bottom:26px;transform:translateX(-50%);display:none;text-align:center;font-size:12px;pointer-events:none}
+.bar:hover .tip{display:block}
+.tip canvas{width:160px;height:90px;border:2px solid #fff;border-radius:6px;display:block;background:#000}
+.row{display:flex;align-items:center;gap:6px}
+.row button,.chip{background:none;border:0;color:#fff;font:inherit;cursor:pointer;padding:6px 8px;border-radius:6px;font-size:14px}
+.row button:hover{background:rgba(255,255,255,.18)}
+.row .sp{flex:1}.time{font-size:13px;margin-left:4px;font-variant-numeric:tabular-nums}
+.meta{padding:14px 2px}
+.meta h2{margin:0;font-size:20px;letter-spacing:-.3px}
+.meta .by{display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.av{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--ac),var(--cy))}
+.btn{background:var(--ac);color:#fff;border:0;border-radius:999px;padding:8px 16px;font:inherit;font-weight:500;cursor:pointer}
+.btn.g{background:var(--line);color:var(--tx)}
+.btn:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
+.film{display:flex;gap:6px;overflow-x:auto;padding:10px;margin-top:6px}
+.film button{flex:0 0 auto;padding:0;border:2px solid transparent;border-radius:6px;background:none;cursor:pointer;position:relative}
+.film button.on{border-color:var(--red)}
+.film canvas{width:120px;height:68px;display:block;border-radius:4px;background:#000}
+.film small{position:absolute;right:4px;bottom:2px;color:#fff;font-size:10px;background:rgba(0,0,0,.6);padding:0 4px;border-radius:3px}
+h3{margin:0;font-size:13px;color:var(--mut);font-weight:500;padding:12px 14px 0}
+textarea{width:100%;height:200px;background:#0b0a1c;color:#cfe;border:0;border-top:1px solid var(--line);border-radius:0 0 14px 14px;padding:12px 14px;font:12.5px/1.5 ui-monospace,Menlo,monospace;resize:vertical;margin-top:8px;display:block}
+.side{display:flex;flex-direction:column;gap:16px}
+.set{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px 14px 14px}
+.set .w{grid-column:1/-1}
+select,input{width:100%;background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;font-size:13px}
+.chat{display:flex;flex-direction:column;height:520px}
+.chat .hd{display:flex;align-items:center;gap:10px;padding:14px;border-bottom:1px solid var(--line);font-weight:700}
+.chat .hd small{font-weight:400;color:var(--mut);margin-left:auto}
+.msgs{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+.m{max-width:88%;padding:9px 12px;border-radius:12px;white-space:pre-wrap;font-size:14px}
+.m.a{background:var(--line);align-self:flex-start;border-bottom-left-radius:3px}
+.m.u{background:var(--ac);color:#fff;align-self:flex-end;border-bottom-right-radius:3px}
+.sug{display:flex;gap:6px;flex-wrap:wrap;padding:0 14px 8px}
+.sug button{background:none;border:1px solid var(--line);color:var(--mut);border-radius:999px;padding:4px 10px;font:inherit;font-size:12px;cursor:pointer}
+.sug button:hover{color:var(--tx);border-color:var(--ac)}
+.in{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}
+.err{color:#ff8a9b;font-size:12px;padding:6px 14px 0;min-height:18px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<header><div class="logo"><i></i>Montavo</div><span>Code to video studio</span></header>
+<section class="hero"><h1>Describe a scene. Watch it render.</h1><p>Chat with Montavo AI, or write scene code yourself. Use any provider with your own API key, then scrub through every frame.</p></section>
+<main>
+<div>
+ <div class="player paused" id="pl">
+  <canvas id="stage" width="1280" height="720"></canvas>
+  <button class="big" id="big" aria-label="Play or pause"><b></b></button>
+  <div class="ctrl">
+   <div class="bar" id="bar"><div class="tr"></div><div class="fill" id="fill"></div><div class="dot" id="dot"></div>
+    <div class="tip" id="tip"><canvas id="tc" width="320" height="180"></canvas><span id="tt">0:00</span></div></div>
+   <div class="row"><button id="pp" aria-label="Play">▶</button><span class="time" id="time">0:00 / 0:06</span><span class="sp"></span>
+    <button id="spd">1×</button><button id="loop" title="Loop">⟳</button><button id="fsb" title="Fullscreen">⛶</button></div>
+  </div>
+ </div>
+ <div class="meta"><h2 id="vt">Untitled scene</h2>
+  <div class="by"><div class="av"></div><div><b>Montavo Studio</b><div style="color:var(--mut);font-size:12px" id="vs">1280×720 · 30 fps</div></div>
+  <span style="flex:1"></span><button class="btn g" id="run">Run code</button><button class="btn" id="rec">Render &amp; download</button></div></div>
+ <div class="card"><h3>Frames <span id="fc"></span></h3><div class="film" id="film"></div></div>
+ <div class="card" style="margin-top:16px"><h3>Scene code</h3><textarea id="code" spellcheck="false" aria-label="Scene code"></textarea></div>
+</div>
+<div class="side">
+ <div class="card"><h3>Model connection</h3><div class="set">
+  <select id="prov" aria-label="Provider"><option>OpenAI</option><option>Anthropic</option><option>Google Gemini</option><option>Custom (OpenAI-compatible)</option></select>
+  <input id="model" placeholder="Model name" value="gpt-4o" aria-label="Model">
+  <input id="key" type="password" class="w" placeholder="Paste API key" autocomplete="off" aria-label="API key">
+  <input id="base" class="w" placeholder="Base URL (custom only)" hidden aria-label="Base URL">
+ </div><div class="err" id="err"></div></div>
+ <div class="card chat"><div class="hd"><div class="av" style="width:26px;height:26px"></div>Montavo AI<small id="mode">Built-in engine</small></div>
+  <div class="msgs" id="msgs"></div>
+  <div class="sug" id="sug"></div>
+  <div class="in"><input id="q" placeholder="Describe a video…" aria-label="Message"><button class="btn" id="send">Send</button></div></div>
+</div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id),W=1280,H=720,FPS=30;
+const st=$('stage'),sx=st.getContext('2d'),tc=$('tc'),tx=tc.getContext('2d');
+let fn=null,dur=6,t=0,playing=false,last=0,speed=1,loop=true,last_ts=0;
+const COL={red:'#ff3b5c',blue:'#3b82ff',green:'#2ee59d',purple:'#8b5cff',violet:'#8b5cff',pink:'#ff5cc8',orange:'#ff9a3c',yellow:'#ffd84a',cyan:'#35e0d0',white:'#ffffff',gold:'#ffc83c'};
+const TPL={
+particles:(a,b,x,d)=>`// duration: ${d}
+ctx.fillStyle='#07060f';ctx.fillRect(0,0,W,H);
+const g=ctx.createRadialGradient(W/2,H/2,0,W/2,H/2,W*.7);g.addColorStop(0,'${a}44');g.addColorStop(1,'#07060f');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+for(let i=0;i<140;i++){const an=i*2.4+t*.45,r=60+(i*37%380)+Math.sin(t*2+i)*28;
+ctx.beginPath();ctx.arc(W/2+Math.cos(an)*r*1.5,H/2+Math.sin(an)*r*.8,2+i%5,0,7);ctx.fillStyle=i%2?'${a}':'${b}';ctx.globalAlpha=.8;ctx.fill();}
+ctx.globalAlpha=Math.min(1,t);ctx.fillStyle='#fff';ctx.font='700 96px sans-serif';ctx.textAlign='center';ctx.fillText('${x}',W/2,H/2+30);ctx.globalAlpha=1;`,
+waves:(a,b,x,d)=>`// duration: ${d}
+ctx.fillStyle='#08091a';ctx.fillRect(0,0,W,H);ctx.lineWidth=4;
+for(let k=0;k<7;k++){ctx.beginPath();for(let px=0;px<=W;px+=8){const y=H/2+Math.sin(px*.006+t*1.8+k*.7)*(40+k*18)+Math.sin(px*.015-t*2)*14;px?ctx.lineTo(px,y):ctx.moveTo(px,y);}
+ctx.strokeStyle=k%2?'${a}':'${b}';ctx.globalAlpha=.25+k*.1;ctx.stroke();}
+ctx.globalAlpha=Math.min(1,t/1.2);ctx.fillStyle='#fff';ctx.font='700 80px sans-serif';ctx.textAlign='center';ctx.fillText('${x}',W/2,H/2+26);ctx.globalAlpha=1;`,
+rain:(a,b,x,d)=>`// duration: ${d}
+ctx.fillStyle='#030806';ctx.fillRect(0,0,W,H);ctx.font='22px monospace';const ch='01ABCDEFｱｲｳｴｵ<>/{}';
+for(let c=0;c<64;c++){const sp=80+(c*53%140),y0=(c*97%H);for(let j=0;j<18;j++){const y=((y0+t*sp)%(H+400))-200+j*24;
+ctx.fillStyle=j==17?'#fff':'${a}';ctx.globalAlpha=j==17?1:j/22;ctx.fillText(ch[(c*7+j+Math.floor(t*6))%ch.length],c*20,y);}}
+ctx.globalAlpha=Math.min(1,t/1.5);ctx.fillStyle='${b}';ctx.font='700 90px monospace';ctx.textAlign='center';ctx.fillText('${x}',W/2,H/2+30);ctx.globalAlpha=1;`,
+orbit:(a,b,x,d)=>`// duration: ${d}
+ctx.fillStyle='#05050f';ctx.fillRect(0,0,W,H);
+for(let i=0;i<90;i++){ctx.fillStyle='#fff';ctx.globalAlpha=.3+.5*Math.abs(Math.sin(t+i));ctx.fillRect(i*149%W,i*83%H,2,2);}ctx.globalAlpha=1;
+const g=ctx.createRadialGradient(W/2,H/2,0,W/2,H/2,90);g.addColorStop(0,'#fff');g.addColorStop(.4,'${a}');g.addColorStop(1,'transparent');ctx.fillStyle=g;ctx.beginPath();ctx.arc(W/2,H/2,90,0,7);ctx.fill();
+for(let p=1;p<=5;p++){const r=90+p*55,an=t*(1.6/p)+p;ctx.strokeStyle='#ffffff22';ctx.beginPath();ctx.ellipse(W/2,H/2,r*1.5,r*.6,0,0,7);ctx.stroke();
+ctx.fillStyle=p%2?'${b}':'${a}';ctx.beginPath();ctx.arc(W/2+Math.cos(an)*r*1.5,H/2+Math.sin(an)*r*.6,8+p*2,0,7);ctx.fill();}
+ctx.fillStyle='#fff';ctx.font='700 56px sans-serif';ctx.textAlign='center';ctx.globalAlpha=Math.min(1,t);ctx.fillText('${x}',W/2,90);ctx.globalAlpha=1;`,
+glass:(a,b,x,d)=>`// mode: 3d
+// duration: ${d}
+// title: ${x}
+scene.background=new THREE.Color('#0a0a14');scene.fog=new THREE.Fog('#0a0a14',14,42);env('#8aa0ff','#05050a');
+const key=new THREE.SpotLight('#fff',1.6,0,.55,.6);key.position.set(6,10,6);key.castShadow=true;key.shadow.mapSize.set(2048,2048);scene.add(key);
+const fl=new THREE.Mesh(new THREE.CircleGeometry(30,64),new THREE.MeshStandardMaterial({color:'#15151f',roughness:.12,metalness:.85}));fl.rotation.x=-Math.PI/2;fl.position.y=-1.5;fl.receiveShadow=true;scene.add(fl);
+const knot=new THREE.Mesh(new THREE.TorusKnotGeometry(1,.34,256,48),new THREE.MeshPhysicalMaterial({color:'${a}',metalness:.95,roughness:.12,clearcoat:1,clearcoatRoughness:.05}));knot.castShadow=true;scene.add(knot);
+const orbs=[];for(let i=0;i<6;i++){const o=new THREE.Mesh(new THREE.SphereGeometry(.28,48,32),new THREE.MeshPhysicalMaterial({color:i%2?'${a}':'${b}',metalness:.2,roughness:.05,clearcoat:1}));o.castShadow=true;scene.add(o);orbs.push(o);}
+return t=>{knot.rotation.set(t*.5,t*.8,0);orbs.forEach((o,i)=>{const an=t*.9+i*1.05;o.position.set(Math.cos(an)*2.6,Math.sin(t*1.5+i)*.6-.3,Math.sin(an)*2.6);});camera.position.set(Math.sin(t*.35)*7,2+Math.sin(t*.5),Math.cos(t*.35)*7);camera.lookAt(0,0,0);};`,
+city:(a,b,x,d)=>`// mode: 3d
+// duration: ${d}
+// title: ${x}
+scene.background=new THREE.Color('#0b0618');scene.fog=new THREE.FogExp2('#0b0618',.03);env('#6a4cff','#05030c');
+const sun=new THREE.DirectionalLight('#ffb3d9',1.2);sun.position.set(-5,8,-10);scene.add(sun);
+const gr=new THREE.Mesh(new THREE.PlaneGeometry(200,500),new THREE.MeshStandardMaterial({color:'#08080f',roughness:.15,metalness:.9}));gr.rotation.x=-Math.PI/2;gr.position.z=-200;scene.add(gr);
+const cv=document.createElement('canvas');cv.width=64;cv.height=128;const g=cv.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,64,128);for(let y=4;y<128;y+=8)for(let x=4;x<64;x+=8)if(Math.random()<.45){g.fillStyle=Math.random()<.5?'${a}':'${b}';g.fillRect(x,y,4,4);}
+const tx=new THREE.CanvasTexture(cv);tx.encoding=THREE.sRGBEncoding;
+for(let i=0;i<140;i++){const h=3+Math.random()*16,w=1.5+Math.random()*2;const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,w),new THREE.MeshStandardMaterial({color:'#222233',roughness:.4,metalness:.5,emissive:'#ffffff',emissiveMap:tx,emissiveIntensity:1.3}));m.position.set((i%2?1:-1)*(5+Math.random()*14),h/2,-i*3.2+Math.random()*2);scene.add(m);}
+return t=>{const z=10-t*22;camera.position.set(Math.sin(t*.5)*2,2.5+Math.sin(t*.7)*.4,z);camera.lookAt(Math.sin(t*.5+.6)*2,2.4,z-20);};`,
+planet:(a,b,x,d)=>`// mode: 3d
+// duration: ${d}
+// title: ${x}
+scene.background=new THREE.Color('#000');
+const sp=new Float32Array(2400);for(let i=0;i<2400;i++)sp[i]=(Math.random()-.5)*220;
+const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.BufferAttribute(sp,3));scene.add(new THREE.Points(sg,new THREE.PointsMaterial({size:.25,color:'#ffffff'})));
+const cv=document.createElement('canvas');cv.width=1024;cv.height=512;const g=cv.getContext('2d');g.fillStyle='${a}';g.fillRect(0,0,1024,512);
+for(let i=0;i<500;i++){g.globalAlpha=.25+Math.random()*.5;g.fillStyle=Math.random()<.7?'${b}':'#e8e2d0';g.beginPath();g.arc(Math.random()*1024,Math.random()*512,4+Math.random()*30,0,7);g.fill();}
+const tx=new THREE.CanvasTexture(cv);tx.encoding=THREE.sRGBEncoding;
+const P=new THREE.Mesh(new THREE.SphereGeometry(2,128,64),new THREE.MeshStandardMaterial({map:tx,roughness:.85}));scene.add(P);
+const atm=new THREE.Mesh(new THREE.SphereGeometry(2.25,64,32),new THREE.ShaderMaterial({transparent:true,side:THREE.BackSide,blending:THREE.AdditiveBlending,vertexShader:'varying vec3 n;void main(){n=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec3 n;void main(){float i=pow(max(.62-dot(n,vec3(0.,0.,1.)),0.),3.);gl_FragColor=vec4(.35,.6,1.,1.)*i*3.;}'}));scene.add(atm);
+const sun=new THREE.DirectionalLight('#ffffff',2.4);sun.position.set(6,2,4);scene.add(sun);scene.add(new THREE.AmbientLight('#4466aa',.3));
+return t=>{P.rotation.y=t*.3;camera.position.set(Math.sin(t*.18)*7,1.2+Math.sin(t*.3)*.8,Math.cos(t*.18)*7);camera.lookAt(0,0,0);};`};
+const KIND3=[[/city|cyberpunk|skyline|street/,'city'],[/earth|planet|globe|world/,'planet'],[/glass|chrome|metal|knot|sculpture|product/,'glass']];
+const KIND=[[/wave|ocean|sea|water|flow/,'waves'],[/matrix|code|hack|terminal|cyber/,'rain'],[/space|planet|orbit|solar|galaxy|star|sun/,'orbit']];
+let cur={kind:'particles',a:COL.purple,b:COL.cyan,x:'Montavo',d:6};
+function local(p){const l=p.toLowerCase();let say=[];
+ const q=p.match(/["“”']([^"“”']{1,28})["“”']/);if(q){cur.x=q[1];say.push('title “'+q[1]+'”');}
+ const cs=Object.keys(COL).filter(c=>l.includes(c));if(cs[0]){cur.a=COL[cs[0]];say.push(cs[0]+' palette');}if(cs[1])cur.b=COL[cs[1]];
+ const dm=l.match(/(\d+)\s*(s|sec)/);if(dm){cur.d=Math.min(30,+dm[1]);say.push(cur.d+'s length');}
+ let hit=0;for(const[r,k]of[...KIND3,...KIND])if(r.test(l)){cur.kind=k;hit=1;say.push(k+' scene');break;}
+ if(!hit&&/3d|realistic|cinematic|photoreal/.test(l)){cur.kind='glass';say.push('3D scene');}
+ if(!hit&&!/3d|realistic|cinematic|photoreal/.test(l)&&/neon|particle|glow|abstract/.test(l)){cur.kind='particles';}
+ const code=TPL[cur.kind](cur.a,cur.b,cur.x,cur.d);
+ return{code,note:'Built a '+cur.kind+' scene ('+(say.join(', ')||'defaults')+'). Ask me to change colors, add a title in quotes, set a length like “8s”, or switch to waves, matrix, or space. Add an API key above and I’ll write fully custom code with your model.'};}
+const SYS='You are Montavo AI, an expert motion-graphics programmer. Write the body of a JavaScript function draw(ctx,t,W,H) that renders one frame of a 1280x720 canvas video at time t seconds. First line must be a comment like "// duration: 6" (max 30). Use only canvas 2D API and Math; no external assets, no async. For realistic 3D, make the FIRST line "// mode: 3d" and use Three.js r128 (global THREE) instead: your code is a function body with params (THREE,scene,camera,renderer,env,W,H) and MUST end with return t=>{...} that updates objects and the camera for time t, deterministically. Call env(topColor,bottomColor) once for image-based lighting. Use MeshStandardMaterial or MeshPhysicalMaterial with roughness, metalness and clearcoat, a SpotLight or DirectionalLight with castShadow, fog, a reflective floor, procedural CanvasTexture maps (set encoding=THREE.sRGBEncoding) and a moving cinematic camera. Optional comment "// title: Text" adds a title overlay. ACES tone mapping and soft shadows are already on. Make it visually stunning, smooth and looping where possible. Reply with ONLY a ```js code block, then one short sentence describing it.';
+const hist=[];
+async function remote(p){const prov=$('prov').value,key=$('key').value.trim(),model=$('model').value.trim();
+ const msgs=[...hist.slice(-6),{role:'user',content:p+'\n\nCurrent code:\n'+$('code').value.slice(0,3000)}];let url,hd={'Content-Type':'application/json'},body,get;
+ if(prov==='Anthropic'){url='https://api.anthropic.com/v1/messages';hd['x-api-key']=key;hd['anthropic-version']='2023-06-01';hd['anthropic-dangerous-direct-browser-access']='true';body={model,max_tokens:4000,system:SYS,messages:msgs};get=j=>j.content[0].text;}
+ else if(prov==='Google Gemini'){url='https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent?key='+key;body={systemInstruction:{parts:[{text:SYS}]},contents:msgs.map(m=>({role:m.role==='user'?'user':'model',parts:[{text:m.content}]}))};get=j=>j.candidates[0].content.parts[0].text;}
+ else{const b=prov.startsWith('Custom')?($('base').value.trim()||'https://api.openai.com/v1').replace(/\/$/,''):'https://api.openai.com/v1';url=b+'/chat/completions';hd.Authorization='Bearer '+key;body={model,messages:[{role:'system',content:SYS},...msgs]};get=j=>j.choices[0].message.content;}
+ const r=await fetch(url,{method:'POST',headers:hd,body:JSON.stringify(body)});const j=await r.json();if(!r.ok)throw new Error(j.error?.message||r.status);
+ const txt=get(j),m=txt.match(/```(?:js|javascript)?\n([\s\S]*?)```/);if(!m)throw new Error('No code in reply');
+ return{code:m[1].trim(),note:txt.replace(/```[\s\S]*?```/,'').trim()||'Done. The scene is updated.'};}
+function add(c,tx){const d=document.createElement('div');d.className='m '+c;d.textContent=tx;$('msgs').append(d);$('msgs').scrollTop=1e9;return d;}
+async function send(p){p=(p||$('q').value).trim();if(!p)return;$('q').value='';add('u',p);hist.push({role:'user',content:p});
+ const w=add('a','Thinking…');let res;
+ if($('key').value.trim()){try{res=await remote(p);$('mode').textContent=$('model').value;}catch(e){res=local(p);res.note='Live model call failed ('+e.message+'). Browsers can block direct calls to some providers, so I used the built-in engine.\n\n'+res.note;$('mode').textContent='Built-in engine';}}
+ else{res=local(p);$('mode').textContent='Built-in engine';}
+ w.textContent=res.note;hist.push({role:'assistant',content:res.note});
+ $('code').value=res.code;$('vt').textContent=p.length>60?p.slice(0,57)+'…':p;load();}
+const G3={r:null,init(src){if(!window.THREE)throw new Error('3D engine could not load');
+ if(!this.r){const r=this.r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setPixelRatio(1);r.setSize(W,H,false);r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFSoftShadowMap;r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=1.1;r.outputEncoding=THREE.sRGBEncoding;}
+ const r=this.r,scene=this.s=new THREE.Scene(),cam=this.c=new THREE.PerspectiveCamera(40,W/H,.1,600);
+ const env=(a,b)=>{const e=new THREE.Scene();e.add(new THREE.Mesh(new THREE.SphereGeometry(50,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:{a:{value:new THREE.Color(a)},b:{value:new THREE.Color(b)}},vertexShader:'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform vec3 a;uniform vec3 b;varying vec3 p;void main(){gl_FragColor=vec4(mix(b,a,smoothstep(-30.,40.,p.y)),1.);}'})));
+  for(let i=0;i<3;i++){const l=new THREE.Mesh(new THREE.PlaneGeometry(30,10),new THREE.MeshBasicMaterial({color:new THREE.Color(5,5,5)}));l.position.set(Math.cos(i*2.1)*35,20,Math.sin(i*2.1)*35);l.lookAt(0,0,0);e.add(l);}
+  scene.environment=new THREE.PMREMGenerator(r).fromScene(e,.04).texture;};
+ return new Function('THREE','scene','camera','renderer','env','W','H',src)(THREE,scene,cam,r,env,W,H);}};
+function compile(){const src=$('code').value;const dm=src.match(/duration:\s*(\d+(\.\d+)?)/);dur=dm?Math.min(30,+dm[1]):6;
+ try{let f;if(/\/\/\s*mode:\s*3d/.test(src)){const u=G3.init(src),tm=(src.match(/\/\/\s*title:\s*(.+)/)||[])[1];f=(c,time,w,h)=>{u(time);G3.r.render(G3.s,G3.c);c.drawImage(G3.r.domElement,0,0,w,h);if(tm){c.globalAlpha=Math.min(1,Math.max(0,time-.5));c.fillStyle='#fff';c.font='700 72px "Space Grotesk",sans-serif';c.textAlign='center';c.shadowColor='rgba(0,0,0,.7)';c.shadowBlur=30;c.fillText(tm.trim(),w/2,h-90);c.globalAlpha=1;c.shadowBlur=0;}};}else f=new Function('ctx','t','W','H',src);$('err').textContent='';return f;}catch(e){$('err').textContent='Code error: '+e.message;return null;}}
+function frame(c,time,w,h){c.save();c.setTransform(w/W,0,0,h/H,0,0);c.clearRect(0,0,W,H);try{fn(c,time,W,H);}catch(e){$('err').textContent='Runtime error: '+e.message;}c.restore();}
+function load(){const f=compile();if(!f)return;fn=f;t=0;$('vs').textContent=W+'×'+H+' · '+FPS+' fps · '+(dur*FPS)+' frames';buildFilm();draw();}
+function buildFilm(){const n=Math.min(12,Math.max(6,Math.round(dur*2))),f=$('film');f.innerHTML='';
+ for(let i=0;i<n;i++){const time=dur*i/n,b=document.createElement('button'),c=document.createElement('canvas');c.width=240;c.height=136;frame(c.getContext('2d'),time,240,136);
+ b.append(c);const s=document.createElement('small');s.textContent=fmt(time);b.append(s);b.dataset.t=time;b.onclick=()=>{t=time;pause();draw();};f.append(b);}}
+const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+function draw(){frame(sx,t,W,H);const p=t/dur*100;$('fill').style.width=p+'%';$('dot').style.left=p+'%';
+ $('time').textContent=fmt(t)+' / '+fmt(dur);const fr=Math.floor(t*FPS);$('fc').textContent='· frame '+fr+' of '+Math.floor(dur*FPS);
+ let on=null;document.querySelectorAll('.film button').forEach(b=>{b.classList.remove('on');if(+b.dataset.t<=t)on=b;});on&&on.classList.add('on');}
+function tick(ts){if(!playing)return;const dt=(ts-last_ts)/1000;last_ts=ts;t+=dt*speed;if(t>=dur){if(loop)t=0;else{t=dur;pause();}}draw();requestAnimationFrame(tick);}
+function play(){if(t>=dur)t=0;playing=true;$('pl').classList.add('playing');$('pl').classList.remove('paused');$('pp').textContent='⏸';last_ts=performance.now();requestAnimationFrame(tick);}
+function pause(){playing=false;$('pl').classList.remove('playing');$('pl').classList.add('paused');$('pp').textContent='▶';}
+const tog=()=>playing?pause():play();
+$('big').onclick=tog;$('pp').onclick=tog;
+$('spd').onclick=()=>{const s=[.5,1,1.5,2];speed=s[(s.indexOf(speed)+1)%4];$('spd').textContent=speed+'×';};
+$('loop').onclick=e=>{loop=!loop;e.target.style.opacity=loop?1:.4;};
+$('fsb').onclick=()=>{document.fullscreenElement?document.exitFullscreen():$('pl').requestFullscreen?.();};
+document.addEventListener('fullscreenchange',()=>$('pl').classList.toggle('fs',!!document.fullscreenElement));
+const bar=$('bar'),pos=e=>{const r=bar.getBoundingClientRect();return Math.max(0,Math.min(1,(e.clientX-r.left)/r.width));};
+let drag=false;
+bar.onmousemove=e=>{const p=pos(e),tm=p*dur;$('tip').style.left=Math.max(85,Math.min(bar.clientWidth-85,p*bar.clientWidth))+'px';frame(tx,tm,320,180);$('tt').textContent=fmt(tm)+' · f'+Math.floor(tm*FPS);if(drag){t=tm;draw();}};
+bar.onmousedown=e=>{drag=true;t=pos(e)*dur;draw();};window.onmouseup=()=>drag=false;
+bar.ontouchstart=e=>{t=pos(e.touches[0])*dur;draw();};bar.ontouchmove=e=>{t=pos(e.touches[0])*dur;draw();};
+document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;
+ if(e.code==='Space'||e.key==='k'){e.preventDefault();tog();}if(e.key==='ArrowRight'){t=Math.min(dur,t+1/FPS);draw();}if(e.key==='ArrowLeft'){t=Math.max(0,t-1/FPS);draw();}if(e.key==='f')$('fsb').click();});
+$('run').onclick=()=>{load();play();};
+$('rec').onclick=async()=>{if(!window.MediaRecorder){$('err').textContent='Recording is not supported in this browser.';return;}
+ const s=st.captureStream(FPS),r=new MediaRecorder(s,{mimeType:MediaRecorder.isTypeSupported('video/webm;codecs=vp9')?'video/webm;codecs=vp9':'video/webm',videoBitsPerSecond:8e6}),ch=[];
+ r.ondataavailable=e=>ch.push(e.data);r.onstop=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(ch,{type:'video/webm'}));a.download='montavo.webm';a.click();$('rec').textContent='Render & download';};
+ t=0;loop=false;play();r.start();$('rec').textContent='Rendering…';setTimeout(()=>{r.stop();loop=true;},dur*1000+150);};
+$('prov').onchange=()=>{const p=$('prov').value;$('base').hidden=!p.startsWith('Custom');$('model').value={OpenAI:'gpt-4o',Anthropic:'claude-sonnet-4-5','Google Gemini':'gemini-2.0-flash'}[p]||'';};
+$('send').onclick=()=>send();$('q').onkeydown=e=>{if(e.key==='Enter')send();};
+['Realistic 3D chrome sculpture, 8s','Cyberpunk city fly-through in pink','Photoreal Earth in space','Calm blue ocean waves, 8s','Neon particles with “Montavo” title'].forEach(s=>{const b=document.createElement('button');b.textContent=s;b.onclick=()=>send(s);$('sug').append(b);});
+add('a','Hi, I’m Montavo AI. Tell me the video you want and I’ll write the code and render it. I can build realistic 3D scenes with lighting, shadows and camera moves, and change colors, titles, length, motion and style, and you can edit the code yourself.');
+$('code').value=TPL.particles(COL.purple,COL.cyan,'Montavo',6);load();
+</script></body></html>
